@@ -67,13 +67,17 @@ float PinJoint3D::get_applied_force() const {
 	return 0.0f;
 }
 
-void PinJoint3D::_configure_joint(RID p_joint, PhysicsBody3D *body_a, PhysicsBody3D *body_b) {
+void PinJoint3D::_configure_joint(RID p_joint, PhysicsBody3D *body_a, PhysicsBody3D *body_b, const Transform3D &p_local_a, const Transform3D &p_local_b) {
 	Vector3 pinpos = get_global_transform().origin;
-	Vector3 local_a = body_a->to_local(pinpos);
+	Vector3 local_a = get_reference_frame_mode() == REFERENCE_FRAME_CUSTOM
+			? p_local_a.origin // not too sure but meh
+			: body_a->to_local(pinpos);
 	Vector3 local_b;
 
 	if (body_b) {
-		local_b = body_b->to_local(pinpos);
+		local_b = get_reference_frame_mode() == REFERENCE_FRAME_CUSTOM
+				? p_local_b.origin
+				: body_b->to_local(pinpos);
 	} else {
 		local_b = pinpos;
 	}

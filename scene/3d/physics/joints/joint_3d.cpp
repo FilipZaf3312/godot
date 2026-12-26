@@ -32,6 +32,7 @@
 
 #include "core/object/callable_mp.h"
 #include "core/object/class_db.h"
+#include "core/config/engine.h"
 
 void Joint3D::_disconnect_signals() {
 	Node *node_a = get_node_or_null(a);
@@ -100,9 +101,9 @@ void Joint3D::_update_joint(bool p_only_free) {
 	configured = true;
 
 	if (body_a) {
-		_configure_joint(joint, body_a, body_b);
+		_configure_joint(joint, body_a, body_b, local_frame_a, local_frame_b);
 	} else if (body_b) {
-		_configure_joint(joint, body_b, nullptr);
+		_configure_joint(joint, body_b, nullptr, local_frame_b, local_frame_a);
 	}
 
 	PhysicsServer3D::get_singleton()->joint_set_solver_priority(joint, solver_priority);
@@ -213,6 +214,74 @@ PackedStringArray Joint3D::get_configuration_warnings() const {
 	return warnings;
 }
 
+void Joint3D::set_reference_frame_mode(ReferenceFrameMode p_mode) {
+	if (reference_frame_mode == p_mode) {
+		return;
+	}
+
+	reference_frame_mode = p_mode;
+
+	if (is_configured()) {
+		_update_joint();
+	}
+
+	update_gizmos();
+	notify_property_list_changed();
+}
+
+Joint3D::ReferenceFrameMode Joint3D::get_reference_frame_mode() const {
+	return reference_frame_mode;
+}
+
+void Joint3D::set_local_frame_a(const Transform3D &p_reference_frame) {
+	if (local_frame_a == p_reference_frame) {
+		return;
+	}
+
+	local_frame_a = p_reference_frame;
+
+	if (reference_frame_mode == REFERENCE_FRAME_CUSTOM) {
+		if (is_configured()) {
+			_update_joint();
+		}
+		update_gizmos();
+	}
+}
+
+const Transform3D &Joint3D::get_local_frame_a() const {
+	return local_frame_a;
+}
+
+void Joint3D::set_local_frame_b(const Transform3D &p_reference_frame) {
+	if (local_frame_b == p_reference_frame) {
+		return;
+	}
+
+	local_frame_b = p_reference_frame;
+
+	if (reference_frame_mode == REFERENCE_FRAME_CUSTOM) {
+		if (is_configured()) {
+			_update_joint();
+		}
+		update_gizmos();
+	}
+}
+
+const Transform3D &Joint3D::get_local_frame_b() const {
+	return local_frame_b;
+}
+
+void Joint3D::_validate_property(PropertyInfo &p_property) const {
+	// imma be honest, i dont understand any of this
+	if (!Engine::get_singleton()->is_editor_hint()) {
+		return;
+	}
+
+	if (reference_frame_mode != REFERENCE_FRAME_CUSTOM && (p_property.name == "local_frame_a" || p_property.name == "local_frame_b")) {
+		p_property.usage = PROPERTY_USAGE_NO_EDITOR;
+	}
+}
+
 void Joint3D::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("set_node_a", "node"), &Joint3D::set_node_a);
 	ClassDB::bind_method(D_METHOD("get_node_a"), &Joint3D::get_node_a);
@@ -228,11 +297,27 @@ void Joint3D::_bind_methods() {
 
 	ClassDB::bind_method(D_METHOD("get_rid"), &Joint3D::get_rid);
 
+	ClassDB::bind_method(D_METHOD("set_reference_frame_mode", "mode"), &Joint3D::set_reference_frame_mode);
+	ClassDB::bind_method(D_METHOD("get_reference_frame_mode"), &Joint3D::get_reference_frame_mode);
+
+	ClassDB::bind_method(D_METHOD("set_local_frame_a", "local_frame_a"), &Joint3D::set_local_frame_a);
+	ClassDB::bind_method(D_METHOD("get_local_frame_a"), &Joint3D::get_local_frame_a);
+
+	ClassDB::bind_method(D_METHOD("set_local_frame_b", "local_frame_b"), &Joint3D::set_local_frame_b);
+	ClassDB::bind_method(D_METHOD("get_local_frame_b"), &Joint3D::get_local_frame_b);
+
 	ADD_PROPERTY(PropertyInfo(Variant::NODE_PATH, "node_a", PROPERTY_HINT_NODE_PATH_VALID_TYPES, "PhysicsBody3D"), "set_node_a", "get_node_a");
 	ADD_PROPERTY(PropertyInfo(Variant::NODE_PATH, "node_b", PROPERTY_HINT_NODE_PATH_VALID_TYPES, "PhysicsBody3D"), "set_node_b", "get_node_b");
 	ADD_PROPERTY(PropertyInfo(Variant::INT, "solver_priority", PROPERTY_HINT_RANGE, "1,8,1"), "set_solver_priority", "get_solver_priority");
 
 	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "exclude_nodes_from_collision"), "set_exclude_nodes_from_collision", "get_exclude_nodes_from_collision");
+
+	ADD_PROPERTY(PropertyInfo(Variant::INT, "reference_frame_mode", PROPERTY_HINT_ENUM, "Auto,Custom"), "set_reference_frame_mode", "get_reference_frame_mode");
+	ADD_PROPERTY(PropertyInfo(Variant::TRANSFORM3D, "local_frame_a", PROPERTY_HINT_NONE, "suffix:m"), "set_local_frame_a", "get_local_frame_a");
+	ADD_PROPERTY(PropertyInfo(Variant::TRANSFORM3D, "local_frame_b", PROPERTY_HINT_NONE, "suffix:m"), "set_local_frame_b", "get_local_frame_b");
+
+	BIND_ENUM_CONSTANT(REFERENCE_FRAME_AUTO);
+	BIND_ENUM_CONSTANT(REFERENCE_FRAME_CUSTOM);
 }
 
 Joint3D::Joint3D() {

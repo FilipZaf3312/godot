@@ -36,6 +36,13 @@
 class Joint3D : public Node3D {
 	GDCLASS(Joint3D, Node3D);
 
+public:
+	enum ReferenceFrameMode {
+		REFERENCE_FRAME_AUTO,
+		REFERENCE_FRAME_CUSTOM,
+	};
+
+private:
 	RID ba, bb;
 
 	RID joint;
@@ -48,6 +55,10 @@ class Joint3D : public Node3D {
 	String warning;
 	bool configured = false;
 
+	ReferenceFrameMode reference_frame_mode = REFERENCE_FRAME_AUTO;
+	Transform3D local_frame_a;
+	Transform3D local_frame_b;
+
 protected:
 	void _disconnect_signals();
 	void _body_exit_tree();
@@ -55,7 +66,9 @@ protected:
 
 	void _notification(int p_what);
 
-	virtual void _configure_joint(RID p_joint, PhysicsBody3D *body_a, PhysicsBody3D *body_b) = 0;
+	void _validate_property(PropertyInfo &p_property) const;
+
+	virtual void _configure_joint(RID p_joint, PhysicsBody3D *body_a, PhysicsBody3D *body_b, const Transform3D &p_local_a, const Transform3D &p_local_b) = 0;
 
 	static void _bind_methods();
 
@@ -76,7 +89,18 @@ public:
 	void set_exclude_nodes_from_collision(bool p_enable);
 	bool get_exclude_nodes_from_collision() const;
 
+	void set_reference_frame_mode(ReferenceFrameMode p_mode);
+	ReferenceFrameMode get_reference_frame_mode() const;
+
+	void set_local_frame_a(const Transform3D &p_reference_frame);
+	const Transform3D &get_local_frame_a() const;
+
+	void set_local_frame_b(const Transform3D &p_reference_frame);
+	const Transform3D &get_local_frame_b() const;
+
 	RID get_rid() const { return joint; }
 	Joint3D();
 	~Joint3D();
 };
+
+VARIANT_ENUM_CAST(Joint3D::ReferenceFrameMode);

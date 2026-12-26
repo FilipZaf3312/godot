@@ -118,17 +118,21 @@ float SliderJoint3D::get_applied_torque() const {
 	return 0.0f;
 }
 
-void SliderJoint3D::_configure_joint(RID p_joint, PhysicsBody3D *body_a, PhysicsBody3D *body_b) {
+void SliderJoint3D::_configure_joint(RID p_joint, PhysicsBody3D *body_a, PhysicsBody3D *body_b, const Transform3D &p_local_a, const Transform3D &p_local_b) {
 	Transform3D gt = get_global_transform();
 	Transform3D ainv = body_a->get_global_transform().affine_inverse();
 
-	Transform3D local_a = ainv * gt;
+	Transform3D local_a = get_reference_frame_mode() == REFERENCE_FRAME_CUSTOM
+			? p_local_a // matches the body even if it was swapped
+			: ainv * gt;
 	local_a.orthonormalize();
 	Transform3D local_b = gt;
 
 	if (body_b) {
 		Transform3D binv = body_b->get_global_transform().affine_inverse();
-		local_b = binv * gt;
+		local_b = get_reference_frame_mode() == REFERENCE_FRAME_CUSTOM
+				? p_local_b
+				: binv * gt;
 	}
 
 	local_b.orthonormalize();
