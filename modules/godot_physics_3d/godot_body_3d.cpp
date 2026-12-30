@@ -341,7 +341,7 @@ Variant GodotBody3D::get_param(PS3DE::BodyParameter p_param) const {
 			}
 		} break;
 		case PS3DE::BODY_PARAM_PROD_INERTIA: {
-			if (mode == PS3DE3D::BODY_MODE_RIGID) {
+			if (mode == PS3DE::BODY_MODE_RIGID) {
 				return Vector3(-inertia_tensor_local[1][2],
 						-inertia_tensor_local[0][2],
 						-inertia_tensor_local[0][1]);
