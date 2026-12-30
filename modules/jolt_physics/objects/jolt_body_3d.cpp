@@ -616,6 +616,9 @@ Variant JoltBody3D::get_param(PS3DE::BodyParameter p_param) const {
 		case PS3DE::BODY_PARAM_INERTIA: {
 			return get_inertia();
 		}
+		case PS3DE::BODY_PARAM_PROD_INERTIA: {
+			return get_product_of_inertia();
+		}
 		case PS3DE::BODY_PARAM_CENTER_OF_MASS: {
 			return get_center_of_mass_custom();
 		}
@@ -915,6 +918,7 @@ void JoltBody3D::reset_mass_properties() {
 	}
 
 	inertia.zero();
+	product_of_inertia.zero();
 
 	_update_mass_properties();
 }
